@@ -1,13 +1,21 @@
-import { Calculator, ChevronDown, ChevronUp, RotateCcw, ZoomIn, ZoomOut } from 'lucide-react';
+import { Calculator, ChevronDown, ChevronUp, RotateCcw, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FinancePanel } from './components/FinancePanel';
 import { NumberCheckPage } from './components/NumberCheckPage';
 import { OfficeViewport, type OfficeViewportHandle } from './components/OfficeViewport';
 import { OperationalPanel } from './components/OperationalPanel';
-import { ACTIVE_DIVISION, FINANCE_DIVISION, OFFICE_BRAND } from './config/divisions';
+import { TokenEstimatorPanel } from './components/TokenEstimatorPanel';
+import {
+  ACTIVE_DIVISION,
+  ACTIVE_DIVISIONS,
+  FINANCE_DIVISION,
+  OFFICE_BRAND,
+  TOTAL_AI_AGENTS,
+} from './config/divisions';
 import { buildFallbackDataset } from './data/fallbackData';
 import type { InteractiveTargetInfo } from './three/buildOfficeScene';
 import type { SheetDatasetResponse, TelegramTestResponse, TimeOfDayPreset } from './types/office';
+import { getTimeOfDayPresetForWib } from './utils/format';
 import {
   buildTelegramReportMessage,
   computeAllDailySummaries,
@@ -16,13 +24,13 @@ import {
   getAvailableDates,
 } from './utils/metrics';
 
-type ActivePanel = 'none' | 'operasional' | 'finance' | 'tes-baca';
+type ActivePanel = 'none' | 'operasional' | 'finance' | 'tes-baca' | 'training';
 
-const TIME_PRESETS: Array<{ id: TimeOfDayPreset; label: string }> = [
-  { id: 'pagi', label: 'Pagi' },
-  { id: 'siang', label: 'Siang' },
-  { id: 'sore', label: 'Sore' },
-  { id: 'malam', label: 'Malam' },
+const TIME_PRESETS: Array<{ id: TimeOfDayPreset; label: string; rangeLabel: string }> = [
+  { id: 'pagi', label: 'Pagi', rangeLabel: '05.00–10.59 WIB' },
+  { id: 'siang', label: 'Siang', rangeLabel: '11.00–14.59 WIB' },
+  { id: 'sore', label: 'Sore', rangeLabel: '15.00–17.59 WIB' },
+  { id: 'malam', label: 'Malam', rangeLabel: '18.00–04.59 WIB' },
 ];
 
 export default function App() {
@@ -37,7 +45,8 @@ export default function App() {
   const [activePanel, setActivePanel] = useState<ActivePanel>('none');
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(null);
   const [dockCollapsed, setDockCollapsed] = useState(false);
-  const [timeOfDay, setTimeOfDay] = useState<TimeOfDayPreset>('siang');
+  const [timeOfDay, setTimeOfDay] = useState<TimeOfDayPreset>(() => getTimeOfDayPresetForWib());
+  const [autoTimeEnabled, setAutoTimeEnabled] = useState(true);
   const [divisionMenuOpen, setDivisionMenuOpen] = useState(false);
 
   const [telegramPreviewOpen, setTelegramPreviewOpen] = useState(false);
@@ -94,6 +103,18 @@ export default function App() {
   useEffect(() => {
     void fetchSheetData();
   }, [fetchSheetData]);
+
+  // Sinkronisasi otomatis tab Pagi/Siang/Sore/Malam mengikuti jam WIB selama tidak diubah manual
+  useEffect(() => {
+    if (!autoTimeEnabled) return;
+    const syncPreset = () => {
+      const next = getTimeOfDayPresetForWib();
+      setTimeOfDay((prev) => (prev === next ? prev : next));
+    };
+    syncPreset();
+    const timer = window.setInterval(syncPreset, 30_000);
+    return () => window.clearInterval(timer);
+  }, [autoTimeEnabled]);
 
   useEffect(() => {
     if (!divisionMenuOpen) return;
@@ -220,7 +241,11 @@ export default function App() {
               <button
                 key={preset.id}
                 type="button"
-                onClick={() => setTimeOfDay(preset.id)}
+                title={`${preset.label} (${preset.rangeLabel})`}
+                onClick={() => {
+                  setAutoTimeEnabled(false);
+                  setTimeOfDay(preset.id);
+                }}
                 className={`h-8 shrink-0 whitespace-nowrap rounded-md px-3.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#11223A] ${
                   active
                     ? 'bg-white text-[#0F172A] shadow-xs'
@@ -269,7 +294,9 @@ export default function App() {
               >
                 <div>
                   <div className="font-semibold text-[#0F172A]">Semua Ruangan (3D)</div>
-                  <div className="text-[11px] text-[#64748B]">Reset pandangan seluruh kantor</div>
+                  <div className="text-[11px] text-[#64748B]">
+                    {TOTAL_AI_AGENTS} Karyawan AI · {ACTIVE_DIVISIONS.length} divisi aktif
+                  </div>
                 </div>
               </button>
 
@@ -309,6 +336,21 @@ export default function App() {
               </button>
 
               <div className="my-1 border-t border-[#E2E8F0]" />
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setDivisionMenuOpen(false);
+                  setActivePanel('training');
+                }}
+                className={`flex w-full items-center gap-2 px-3.5 py-2 text-left text-xs font-medium transition-colors hover:bg-[#F1F5F9] ${
+                  activePanel === 'training' ? 'bg-[#ECF8FA] text-[#0E7490]' : 'text-[#475569]'
+                }`}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Training & Estimator Token</span>
+              </button>
 
               <button
                 type="button"
@@ -447,6 +489,13 @@ export default function App() {
           summary={selectedSummary}
           selectedAgentId={selectedAgentId}
           onSelectAgent={(id) => openOperasional(id)}
+          onOpenDivisionAgent={(divisionId, agentId) => {
+            if (divisionId === FINANCE_DIVISION.id) {
+              openFinance(agentId);
+            } else {
+              openOperasional(agentId);
+            }
+          }}
           isSyncing={isSyncing}
           onCheckRevenue={() => void fetchSheetData()}
           onClose={handleClosePanel}
@@ -467,6 +516,13 @@ export default function App() {
           finance={financeSummary}
           selectedAgentId={selectedAgentId}
           onSelectAgent={(id) => openFinance(id)}
+          onOpenDivisionAgent={(divisionId, agentId) => {
+            if (divisionId === FINANCE_DIVISION.id) {
+              openFinance(agentId);
+            } else {
+              openOperasional(agentId);
+            }
+          }}
           isSyncing={isSyncing}
           onRefreshData={() => void fetchSheetData()}
           onOpenOperasional={() => openOperasional()}
@@ -481,6 +537,10 @@ export default function App() {
           isCustomSheetEnv={Boolean(dataset.isCustomSheetEnv)}
           onClose={handleClosePanel}
         />
+      )}
+
+      {activePanel === 'training' && (
+        <TokenEstimatorPanel onClose={handleClosePanel} />
       )}
     </div>
   );

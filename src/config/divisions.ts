@@ -195,3 +195,5 @@ export const DIVISIONS: DivisionConfig[] = [
 export const ACTIVE_DIVISION = DIVISIONS[0];
 export const FINANCE_DIVISION = DIVISIONS[1];
 export const EXPANSION_DIVISION = FINANCE_DIVISION;
+export const ACTIVE_DIVISIONS = DIVISIONS.filter((d) => d.status === 'active');
+export const TOTAL_AI_AGENTS = ACTIVE_DIVISIONS.reduce((sum, d) => sum + d.agents.length, 0);

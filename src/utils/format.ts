@@ -124,3 +124,19 @@ export function getNowWibParts(): { hours: number; minutes: number; seconds: num
   const pad = (n: number) => String(n).padStart(2, '0');
   return { hours, minutes, seconds, text: `${pad(hours)}:${pad(minutes)} WIB` };
 }
+
+/**
+ * Menentukan preset waktu (Pagi/Siang/Sore/Malam) secara otomatis
+ * berdasarkan rentang 24 jam WIB pada umumnya:
+ * - Pagi  : 05.00 – 10.59 WIB
+ * - Siang : 11.00 – 14.59 WIB
+ * - Sore  : 15.00 – 17.59 WIB
+ * - Malam : 18.00 – 04.59 WIB
+ */
+export function getTimeOfDayPresetForWib(hour = getNowWibParts().hours): 'pagi' | 'siang' | 'sore' | 'malam' {
+  const h = ((hour % 24) + 24) % 24;
+  if (h >= 5 && h < 11) return 'pagi';
+  if (h >= 11 && h < 15) return 'siang';
+  if (h >= 15 && h < 18) return 'sore';
+  return 'malam';
+}

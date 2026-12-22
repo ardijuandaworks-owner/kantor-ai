@@ -1,6 +1,6 @@
 import { ExternalLink, RefreshCw, Send } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { ACTIVE_DIVISION, OFFICE_BRAND } from '../config/divisions';
+import { ACTIVE_DIVISION, ACTIVE_DIVISIONS, OFFICE_BRAND, TOTAL_AI_AGENTS } from '../config/divisions';
 import type {
   DailySummary,
   SheetDatasetResponse,
@@ -15,8 +15,9 @@ import {
 import { buildTelegramReportMessage } from '../utils/metrics';
 import { NumberCheckPage } from './NumberCheckPage';
 import { TelegramPreviewModal } from './TelegramPreviewModal';
+import { TokenEstimatorPanel } from './TokenEstimatorPanel';
 
-type PanelTab = 'ringkasan' | 'tim' | 'integrasi' | 'tes-baca' | 'persiapan';
+type PanelTab = 'ringkasan' | 'tim' | 'integrasi' | 'tes-baca' | 'training' | 'persiapan';
 
 interface OperationalPanelProps {
   dataset: SheetDatasetResponse;
@@ -26,6 +27,7 @@ interface OperationalPanelProps {
   summary: DailySummary;
   selectedAgentId: string | null;
   onSelectAgent: (agentId: string) => void;
+  onOpenDivisionAgent?: (divisionId: string, agentId: string) => void;
   isSyncing: boolean;
   onCheckRevenue: () => void;
   onClose: () => void;
@@ -46,6 +48,7 @@ export function OperationalPanel({
   summary,
   selectedAgentId,
   onSelectAgent,
+  onOpenDivisionAgent,
   isSyncing,
   onCheckRevenue,
   onClose,
@@ -112,9 +115,10 @@ export function OperationalPanel({
 
   const tabs: Array<{ id: PanelTab; label: string }> = [
     { id: 'ringkasan', label: 'Ringkasan & Transaksi Nyata' },
-    { id: 'tim', label: `Tim Karyawan AI (${ACTIVE_DIVISION.agents.length})` },
+    { id: 'tim', label: `Tim Karyawan AI (${TOTAL_AI_AGENTS})` },
     { id: 'integrasi', label: 'Spreadsheet & Telegram' },
     { id: 'tes-baca', label: 'Tes Baca Angka' },
+    { id: 'training', label: 'Training & Estimator Token' },
     { id: 'persiapan', label: 'Hal yang Perlu Disiapkan' },
   ];
 
@@ -133,7 +137,7 @@ export function OperationalPanel({
         className={`relative z-10 flex max-h-full w-full max-w-[1040px] flex-col overflow-hidden rounded-2xl border shadow-[0_18px_50px_rgba(15,23,42,0.18)] transition-colors duration-200 ${surfaceShellClass}`}
       >
         {/* Header */}
-        <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
+        <div className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
           <div className="min-w-0">
             <h2 className="text-lg font-bold tracking-tight text-[#111827] sm:text-[21px]">
               {ACTIVE_DIVISION.name} — {OFFICE_BRAND.company}
@@ -169,7 +173,7 @@ export function OperationalPanel({
         </div>
 
         {/* Horizontal Navigation Tabs */}
-        <div className="flex gap-1 overflow-x-auto border-b border-[#CDD6E0] px-4 sm:px-6">
+        <div className="flex min-h-[44px] shrink-0 items-end gap-1 overflow-x-auto overflow-y-hidden border-b border-[#CDD6E0] px-4 sm:px-6">
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -177,7 +181,7 @@ export function OperationalPanel({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`shrink-0 whitespace-nowrap rounded-t-lg px-3.5 py-2.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#11223A] sm:text-[13px] ${
+                className={`shrink-0 whitespace-nowrap rounded-t-lg px-3.5 py-2.5 text-xs leading-normal font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#11223A] sm:text-[13px] ${
                   active
                     ? 'bg-[#F8FAFC] text-[#111827] shadow-[0_-1px_0_rgba(255,255,255,0.9)]'
                     : 'text-[#475569] hover:text-[#111827]'
@@ -190,7 +194,7 @@ export function OperationalPanel({
         </div>
 
         {/* Scrollable Panel Body */}
-        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
           {activeTab === 'ringkasan' && (
             <div className="space-y-4">
               {/* Block 1: Connection banner + owner note + primary actions + date selector */}
@@ -505,46 +509,92 @@ export function OperationalPanel({
           )}
 
           {activeTab === 'tim' && (
-            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
-              {ACTIVE_DIVISION.agents.map((agent) => {
-                const isSelected = selectedAgentId === agent.id;
-                const summaryLine =
-                  agent.id === 'raka'
-                    ? `Total Omzet ${formatRupiahSpaced(summary.revenueTotal)} · Lunas ${formatRupiahSpaced(summary.revenuePaid)}`
-                    : agent.id === 'dina'
-                      ? `${summary.pendingCount} transaksi pending senilai ${formatRupiahSpaced(summary.revenuePending)}`
-                      : `Jadwal laporan: ${OFFICE_BRAND.telegramSchedules.join(' & ')}`;
+            <div className="space-y-5">
+              <div>
+                <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                  {ACTIVE_DIVISION.name} ({ACTIVE_DIVISION.agents.length})
+                </h3>
+                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+                  {ACTIVE_DIVISION.agents.map((agent) => {
+                    const isSelected = selectedAgentId === agent.id;
+                    const summaryLine =
+                      agent.id === 'raka'
+                        ? `Total Omzet ${formatRupiahSpaced(summary.revenueTotal)} · Lunas ${formatRupiahSpaced(summary.revenuePaid)}`
+                        : agent.id === 'dina'
+                          ? `${summary.pendingCount} transaksi pending senilai ${formatRupiahSpaced(summary.revenuePending)}`
+                          : `Jadwal laporan: ${OFFICE_BRAND.telegramSchedules.join(' & ')}`;
 
-                return (
-                  <div
-                    key={agent.id}
-                    className={`flex flex-col justify-between rounded-xl border p-4 ${cardSurfaceClass} ${
-                      isSelected ? 'ring-2 ring-[#11223A]/25' : ''
-                    }`}
-                  >
-                    <div>
-                      <p className="text-xs font-medium text-[#64748B]">{agent.role}</p>
-                      <h3 className="mt-0.5 text-base font-bold text-[#0F172A]">{agent.name}</h3>
-                      <p className="mt-2 text-xs leading-relaxed text-[#334155]">
-                        {summaryLine}
-                      </p>
-                      <ul className="mt-3 space-y-1.5 border-t border-[#E2E8F0] pt-3 text-xs text-[#475569]">
-                        {agent.capabilities.map((cap) => (
-                          <li key={cap}>{cap}</li>
-                        ))}
-                      </ul>
-                    </div>
+                    return (
+                      <div
+                        key={agent.id}
+                        className={`flex flex-col justify-between rounded-xl border p-4 ${cardSurfaceClass} ${
+                          isSelected ? 'ring-2 ring-[#11223A]/25' : ''
+                        }`}
+                      >
+                        <div>
+                          <p className="text-xs font-medium text-[#64748B]">{agent.role}</p>
+                          <h3 className="mt-0.5 text-base font-bold text-[#0F172A]">{agent.name}</h3>
+                          <p className="mt-2 text-xs leading-relaxed text-[#334155]">
+                            {summaryLine}
+                          </p>
+                          <ul className="mt-3 space-y-1.5 border-t border-[#E2E8F0] pt-3 text-xs text-[#475569]">
+                            {agent.capabilities.map((cap) => (
+                              <li key={cap}>{cap}</li>
+                            ))}
+                          </ul>
+                        </div>
 
-                    <button
-                      type="button"
-                      onClick={() => onSelectAgent(agent.id)}
-                      className="mt-4 h-9 w-full rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#1E293B] transition-colors hover:bg-[#F1F5F9]"
-                    >
-                      Fokus Kamera ke {agent.name}
-                    </button>
+                        <button
+                          type="button"
+                          onClick={() => onSelectAgent(agent.id)}
+                          className="mt-4 h-9 w-full rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#1E293B] transition-colors hover:bg-[#F1F5F9]"
+                        >
+                          Fokus Kamera ke {agent.name}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {ACTIVE_DIVISIONS.filter((div) => div.id !== ACTIVE_DIVISION.id).map((div) => (
+                <div key={div.id}>
+                  <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                    {div.name} ({div.agents.length})
+                  </h3>
+                  <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
+                    {div.agents.map((agent) => (
+                      <div
+                        key={agent.id}
+                        className={`flex flex-col justify-between rounded-xl border p-4 ${cardSurfaceClass}`}
+                      >
+                        <div>
+                          <p className="text-xs font-medium text-[#64748B]">{agent.role}</p>
+                          <h3 className="mt-0.5 text-base font-bold text-[#0F172A]">{agent.name}</h3>
+                          <p className="mt-2 text-xs leading-relaxed text-[#334155]">
+                            {agent.shortTask}
+                          </p>
+                          <ul className="mt-3 space-y-1.5 border-t border-[#E2E8F0] pt-3 text-xs text-[#475569]">
+                            {agent.capabilities.map((cap) => (
+                              <li key={cap}>{cap}</li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        {onOpenDivisionAgent && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenDivisionAgent(div.id, agent.id)}
+                            className="mt-4 h-9 w-full rounded-lg border border-[#CBD5E1] bg-white text-xs font-semibold text-[#1E293B] transition-colors hover:bg-[#F1F5F9]"
+                          >
+                            Buka & Fokus ke {agent.name}
+                          </button>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           )}
 
@@ -648,6 +698,10 @@ export function OperationalPanel({
               defaultSheetId={dataset.defaultSheetId ?? OFFICE_BRAND.sheetId}
               isCustomSheetEnv={Boolean(dataset.isCustomSheetEnv)}
             />
+          )}
+
+          {activeTab === 'training' && (
+            <TokenEstimatorPanel embedded transparentMode={transparentMode} />
           )}
 
           {activeTab === 'persiapan' && (
