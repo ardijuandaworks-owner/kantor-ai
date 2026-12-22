@@ -1,0 +1,6 @@
+{
+  "name": "Kantor Karyawan AI 3D — Ayyagroup",
+  "description": "Dashboard kantor 3D isometrik interaktif untuk memantau omzet, target, pengeluaran, transaksi, dan laporan Telegram harian Ayyagroup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

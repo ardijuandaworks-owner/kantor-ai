@@ -1,0 +1,260 @@
+import { OFFICE_BRAND } from '../config/divisions';
+import type { SheetDatasetResponse } from '../types/office';
+
+/**
+ * Data cadangan (contoh simulasi) untuk 14–16 Desember 2026.
+ * Digunakan hanya ketika Google Sheet publik belum terhubung atau masih kosong,
+ * dan selalu diberi label "Data cadangan" secara transparan di antarmuka.
+ */
+export function buildFallbackDataset(reason?: string): SheetDatasetResponse {
+  return {
+    source: 'fallback',
+    sheetId: OFFICE_BRAND.sheetId,
+    sheetUrl: OFFICE_BRAND.sheetUrl,
+    checkedAt: new Date().toISOString(),
+    reason:
+      reason ||
+      'Google Sheet publik belum terhubung atau belum berisi data. Menampilkan data contoh simulasi untuk 14–16 Desember 2026.',
+    tabs: [
+      { name: 'Penjualan_Harian', ok: false, rowCount: 0, error: 'Menggunakan data contoh' },
+      { name: 'Target_Harian', ok: false, rowCount: 0, error: 'Menggunakan data contoh' },
+      { name: 'Pengeluaran_Harian', ok: false, rowCount: 0, error: 'Menggunakan data contoh' },
+    ],
+    targets: [
+      { date: '2026-12-14', target: 8500000, note: 'Target Senin (simulasi)' },
+      { date: '2026-12-15', target: 9000000, note: 'Target Selasa (simulasi)' },
+      { date: '2026-12-16', target: 10000000, note: 'Target Rabu (simulasi)' },
+    ],
+    sales: [
+      // 14 Desember 2026
+      {
+        id: 'INV-261214-01',
+        date: '2026-12-14',
+        customer: 'PT Sinar Mandiri',
+        item: 'Paket Operasional Grosir A',
+        channel: 'Transfer Bank',
+        amount: 3250000,
+        status: 'Lunas',
+        paymentMethod: 'BCA',
+      },
+      {
+        id: 'INV-261214-02',
+        date: '2026-12-14',
+        customer: 'Toko Berkah Jaya',
+        item: 'Repeat Order Produk Utama',
+        channel: 'QRIS',
+        amount: 1450000,
+        status: 'Lunas',
+        paymentMethod: 'QRIS',
+      },
+      {
+        id: 'INV-261214-03',
+        date: '2026-12-14',
+        customer: 'CV Nusantara Logistik',
+        item: 'Paket Langganan Bulanan',
+        channel: 'Invoice',
+        amount: 2100000,
+        status: 'Lunas',
+        paymentMethod: 'Mandiri',
+      },
+      {
+        id: 'INV-261214-04',
+        date: '2026-12-14',
+        customer: 'Ibu Ratna Dewi',
+        item: 'Pesanan Bundling Akhir Tahun',
+        channel: 'WhatsApp',
+        amount: 950000,
+        status: 'Pending',
+        paymentMethod: 'Transfer',
+        note: 'Menunggu bukti transfer',
+      },
+      {
+        id: 'INV-261214-05',
+        date: '2026-12-14',
+        customer: 'Kopi Ruangan Bandung',
+        item: 'Stok Kemasan Edisi Desember',
+        channel: 'WhatsApp',
+        amount: 1150000,
+        status: 'Lunas',
+        paymentMethod: 'BRI',
+      },
+
+      // 15 Desember 2026
+      {
+        id: 'INV-261215-01',
+        date: '2026-12-15',
+        customer: 'PT Cahaya Abadi',
+        item: 'Paket Korporat Desember',
+        channel: 'Transfer Bank',
+        amount: 4200000,
+        status: 'Lunas',
+        paymentMethod: 'BCA',
+      },
+      {
+        id: 'INV-261215-02',
+        date: '2026-12-15',
+        customer: 'Toko Harmoni Surabaya',
+        item: 'Restock Seri Premium',
+        channel: 'Marketplace',
+        amount: 1850000,
+        status: 'Lunas',
+        paymentMethod: 'Saldo MP',
+      },
+      {
+        id: 'INV-261215-03',
+        date: '2026-12-15',
+        customer: 'Studio Kreasi Jogja',
+        item: 'Pesanan Khusus 30 Unit',
+        channel: 'Invoice',
+        amount: 1600000,
+        status: 'Pending',
+        paymentMethod: 'Transfer',
+        note: 'Jatuh tempo 16 Des',
+      },
+      {
+        id: 'INV-261215-04',
+        date: '2026-12-15',
+        customer: 'Bapak Hendra Kusuma',
+        item: 'Pembelian Retail Paket B',
+        channel: 'QRIS',
+        amount: 780000,
+        status: 'Lunas',
+        paymentMethod: 'QRIS',
+      },
+      {
+        id: 'INV-261215-05',
+        date: '2026-12-15',
+        customer: 'CV Bina Karya',
+        item: 'Pengadaan Perlengkapan Kantor',
+        channel: 'WhatsApp',
+        amount: 1250000,
+        status: 'Pending',
+        paymentMethod: 'Mandiri',
+        note: 'Menunggu approval admin',
+      },
+
+      // 16 Desember 2026
+      {
+        id: 'INV-261216-01',
+        date: '2026-12-16',
+        customer: 'PT Maju Bersama',
+        item: 'Kontrak Distribusi Tahap 2',
+        channel: 'Transfer Bank',
+        amount: 4800000,
+        status: 'Lunas',
+        paymentMethod: 'BCA',
+      },
+      {
+        id: 'INV-261216-02',
+        date: '2026-12-16',
+        customer: 'Toko Sumber Rezeki',
+        item: 'Order Mingguan Reguler',
+        channel: 'WhatsApp',
+        amount: 2350000,
+        status: 'Lunas',
+        paymentMethod: 'Mandiri',
+      },
+      {
+        id: 'INV-261216-03',
+        date: '2026-12-16',
+        customer: 'Klinik Sehat Sentosa',
+        item: 'Paket Operasional Kuartal 4',
+        channel: 'Invoice',
+        amount: 2150000,
+        status: 'Lunas',
+        paymentMethod: 'BNI',
+      },
+      {
+        id: 'INV-261216-04',
+        date: '2026-12-16',
+        customer: 'Warung Modern Depok',
+        item: 'Paket Promo Akhir Tahun',
+        channel: 'QRIS',
+        amount: 1120000,
+        status: 'Lunas',
+        paymentMethod: 'QRIS',
+      },
+      {
+        id: 'INV-261216-05',
+        date: '2026-12-16',
+        customer: 'PT Graha Sejahtera',
+        item: 'Tambahan Unit Cabang Barat',
+        channel: 'Invoice',
+        amount: 1480000,
+        status: 'Pending',
+        paymentMethod: 'Transfer',
+        note: 'Menunggu pelunasan sore',
+      },
+    ],
+    expenses: [
+      // 14 Desember 2026
+      {
+        id: 'EXP-261214-01',
+        date: '2026-12-14',
+        category: 'Operasional',
+        description: 'Ongkos kirim & ekspedisi harian',
+        amount: 420000,
+      },
+      {
+        id: 'EXP-261214-02',
+        date: '2026-12-14',
+        category: 'Kemasan',
+        description: 'Kardus, lakban, dan label pengiriman',
+        amount: 310000,
+      },
+      {
+        id: 'EXP-261214-03',
+        date: '2026-12-14',
+        category: 'Iklan',
+        description: 'Kampanye iklan harian media sosial',
+        amount: 550000,
+      },
+
+      // 15 Desember 2026
+      {
+        id: 'EXP-261215-01',
+        date: '2026-12-15',
+        category: 'Operasional',
+        description: 'Kurir instan & bahan bakar armada',
+        amount: 480000,
+      },
+      {
+        id: 'EXP-261215-02',
+        date: '2026-12-15',
+        category: 'Iklan',
+        description: 'Optimasi katalog promosi Desember',
+        amount: 650000,
+      },
+      {
+        id: 'EXP-261215-03',
+        date: '2026-12-15',
+        category: 'Utilitas',
+        description: 'Listrik & langganan internet kantor',
+        amount: 290000,
+      },
+
+      // 16 Desember 2026
+      {
+        id: 'EXP-261216-01',
+        date: '2026-12-16',
+        category: 'Operasional',
+        description: 'Logistik pengiriman distribusi tahap 2',
+        amount: 520000,
+      },
+      {
+        id: 'EXP-261216-02',
+        date: '2026-12-16',
+        category: 'Kemasan',
+        description: 'Restock box premium & bubble wrap',
+        amount: 390000,
+      },
+      {
+        id: 'EXP-261216-03',
+        date: '2026-12-16',
+        category: 'Iklan',
+        description: 'Promosi retargeting pelanggan lama',
+        amount: 600000,
+      },
+    ],
+  };
+}
