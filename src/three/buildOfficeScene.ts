@@ -1,5 +1,12 @@
 import * as THREE from 'three';
-import { ACTIVE_DIVISION, FINANCE_DIVISION } from '../config/divisions';
+import {
+  ACTIVE_DIVISION,
+  CRM_DIVISION,
+  FINANCE_DIVISION,
+  MARKETING_DIVISION,
+} from '../config/divisions';
+import type { CrmBoardStats } from '../types/crm';
+import type { MarketingBoardStats } from '../types/marketing';
 import type { AgentConfig, DailySummary, DataSourceMode, FinanceSummary } from '../types/office';
 import {
   createAgentMonitorTexture,
@@ -10,7 +17,9 @@ import {
   createOakFloorTexture,
   createStandingSignTexture,
   drawAnalyticsMonitorCanvas,
+  drawCrmBoardCanvas,
   drawFinanceBoardCanvas,
+  drawMarketingBoardCanvas,
   drawWhiteboardCanvas,
 } from './proceduralTextures';
 
@@ -48,6 +57,8 @@ export interface OfficeSceneHandle {
     summaries: DailySummary[],
     selectedSummary: DailySummary,
     finance: FinanceSummary,
+    marketing: MarketingBoardStats,
+    crm: CrmBoardStats,
     source: DataSourceMode,
   ) => void;
   dispose: () => void;
@@ -566,6 +577,65 @@ function buildWorkstationAndAgent(
     );
     sideBand.position.y = 0.03;
     headGroup.add(sideBand);
+  } else if (agent.id === 'nadia') {
+    // Warm creative scarf & stylish hair bob
+    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.17, 0.12), hairMat);
+    hairBack.position.set(0, -0.05, 0.09);
+    headGroup.add(hairBack);
+
+    const glassesMat = new THREE.MeshStandardMaterial({ color: '#C2410C', roughness: 0.3, metalness: 0.65 });
+    for (const gx of [-0.048, 0.048]) {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.0055, 6, 16), glassesMat);
+      rim.position.set(gx, 0.01, -0.132);
+      headGroup.add(rim);
+    }
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.006, 0.006), glassesMat);
+    bridge.position.set(0, 0.012, -0.132);
+    headGroup.add(bridge);
+  } else if (agent.id === 'reno') {
+    // Subtle studio headphones for video editor
+    const hpMat = new THREE.MeshStandardMaterial({ color: '#292524', roughness: 0.35, metalness: 0.65 });
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.162, 0.012, 6, 18, Math.PI), hpMat);
+    band.position.y = 0.025;
+    headGroup.add(band);
+    for (const side of [-0.155, 0.155]) {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.028, 12), hpMat);
+      cup.rotation.z = Math.PI / 2;
+      cup.position.set(side, -0.002, -0.01);
+      headGroup.add(cup);
+    }
+  } else if (agent.id === 'tari') {
+    // Sleek CS WhatsApp headset + longer hair bob
+    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.11), hairMat);
+    hairBack.position.set(0, -0.045, 0.09);
+    headGroup.add(hairBack);
+
+    const bandMat = new THREE.MeshStandardMaterial({ color: '#0F766E', roughness: 0.3, metalness: 0.65 });
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.162, 0.011, 6, 18, Math.PI), bandMat);
+    band.position.y = 0.024;
+    headGroup.add(band);
+
+    const earCup = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.026, 12), bandMat);
+    earCup.rotation.z = Math.PI / 2;
+    earCup.position.set(0.155, -0.005, -0.01);
+    headGroup.add(earCup);
+
+    const micBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.11, 6), frameMat);
+    micBoom.position.set(0.115, -0.035, -0.085);
+    micBoom.rotation.x = Math.PI / 2.2;
+    micBoom.rotation.z = 0.55;
+    headGroup.add(micBoom);
+  } else if (agent.id === 'budi') {
+    // Clean rectangular slate glasses for catalog & stock guardian
+    const glassesMat = new THREE.MeshStandardMaterial({ color: '#1E3A5F', roughness: 0.28, metalness: 0.72 });
+    for (const gx of [-0.048, 0.048]) {
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.031, 0.0055, 6, 16), glassesMat);
+      rim.position.set(gx, 0.01, -0.132);
+      headGroup.add(rim);
+    }
+    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.006, 0.006), glassesMat);
+    bridge.position.set(0, 0.012, -0.132);
+    headGroup.add(bridge);
   }
 
   // Simple eyes facing desk (-Z)
@@ -603,6 +673,10 @@ function buildWorkstationAndAgent(
     sinta: 4.2,
     ardi: 1.3,
     mila: 3.4,
+    nadia: 0.8,
+    reno: 2.7,
+    tari: 1.7,
+    budi: 3.9,
   };
   const phaseOffset = phaseMap[agent.id] ?? 0;
 
@@ -663,10 +737,10 @@ export function buildOfficeScene(maxAnisotropy: number): OfficeSceneHandle {
     metalness: 0.04,
   });
 
-  // === ARCHITECTURAL BASE PLINTH (spans Divisi Operasional + Divisi Finance) ===
-  const totalWidth = 15.8;
+  // === ARCHITECTURAL BASE PLINTH (spans Operasional + Finance + Marketing + CRM) ===
+  const totalWidth = 28.2;
   const totalDepth = 7.6;
-  const centerX = 0.55;
+  const centerX = 6.75;
   const plinth = new THREE.Mesh(
     new THREE.BoxGeometry(totalWidth, 0.36, totalDepth),
     plinthMat,
@@ -1240,10 +1314,373 @@ export function buildOfficeScene(maxAnisotropy: number): OfficeSceneHandle {
 
   highlightMeshes.set('division-finance', [finInlay]);
 
+  // === RUANG DIVISI MARKETING (AI SOSMED) DI SEBELAH KANAN FINANCE ===
+  const mktBounds = MARKETING_DIVISION.bounds;
+  const mktFloor = new THREE.Mesh(
+    new THREE.BoxGeometry(mktBounds.width, 0.04, mktBounds.depth),
+    new THREE.MeshStandardMaterial({
+      color: '#EAE2DA',
+      roughness: 0.66,
+      metalness: 0.04,
+    }),
+  );
+  mktFloor.position.set(mktBounds.x, -0.01, mktBounds.z);
+  mktFloor.receiveShadow = true;
+  group.add(mktFloor);
+
+  // Warm terracotta-cream studio rug
+  const mktRug = new THREE.Mesh(
+    new THREE.BoxGeometry(5.1, 0.022, 2.95),
+    new THREE.MeshStandardMaterial({
+      color: '#DCCFC3',
+      roughness: 0.94,
+      metalness: 0,
+    }),
+  );
+  mktRug.position.set(mktBounds.x - 0.05, 0.015, 0.02);
+  mktRug.receiveShadow = true;
+  group.add(mktRug);
+
+  // Terracotta accent inlay along Marketing front edge
+  const mktInlay = new THREE.Mesh(
+    new THREE.BoxGeometry(mktBounds.width, 0.03, 0.12),
+    new THREE.MeshStandardMaterial({ color: '#C2410C', roughness: 0.42, metalness: 0.25 }),
+  );
+  mktInlay.position.set(mktBounds.x, 0.01, mktBounds.depth / 2 - 0.06);
+  group.add(mktInlay);
+
+  // Glass divider between Finance & Marketing
+  const mktGlassMat = new THREE.MeshPhysicalMaterial({
+    color: '#F5E1D5',
+    roughness: 0.12,
+    metalness: 0.06,
+    transparent: true,
+    opacity: 0.3,
+    depthWrite: false,
+  });
+  const mktPartGlass = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.55, 4.4), mktGlassMat);
+  mktPartGlass.position.set(8.35, 0.82, -1.25);
+  group.add(mktPartGlass);
+  for (const pz of [-3.45, 0.95]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.64, 0.08), frameMat);
+    post.position.set(8.35, 0.82, pz);
+    group.add(post);
+  }
+  const mktRail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 4.48), frameMat);
+  mktRail.position.set(8.35, 1.64, -1.25);
+  group.add(mktRail);
+
+  // Marketing floor click hitbox
+  const mktHitbox = createHitbox(
+    mktBounds.width - 0.25,
+    0.26,
+    mktBounds.depth - 0.25,
+    [mktBounds.x, 0.12, mktBounds.z],
+    {
+      id: 'division-marketing',
+      kind: 'division',
+      divisionId: MARKETING_DIVISION.id,
+      label: MARKETING_DIVISION.name,
+      subtitle: 'Nadia & Reno · Klik untuk membuka studio AI Sosmed',
+      anchorWorld: new THREE.Vector3(mktBounds.x, 2.2, mktBounds.z),
+    },
+  );
+  group.add(mktHitbox);
+  clickables.push(mktHitbox);
+
+  // Standing sign
+  const mktSignGroup = new THREE.Group();
+  mktSignGroup.position.set(13.15, 0, 2.95);
+  const mktSignBase = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.24), frameMat);
+  mktSignBase.position.y = 0.03;
+  mktSignGroup.add(mktSignBase);
+  const mktSignBoard = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.5, 0.04), frameMat);
+  mktSignBoard.position.y = 0.3;
+  mktSignBoard.castShadow = true;
+  mktSignGroup.add(mktSignBoard);
+  const mktSignTex = createStandingSignTexture('Divisi Marketing', 'Nadia · Reno', maxAnisotropy, '#C2410C');
+  const mktSignFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.4, 0.46),
+    new THREE.MeshStandardMaterial({ map: mktSignTex, roughness: 0.55, metalness: 0.02 }),
+  );
+  mktSignFace.position.set(0, 0.3, 0.022);
+  mktSignGroup.add(mktSignFace);
+  group.add(mktSignGroup);
+
+  // Miniature Studio Ring Light & Tripod prop beside Reno's desk
+  const ringGroup = new THREE.Group();
+  ringGroup.position.set(13.95, 0, -1.65);
+  const tripodPole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.022, 0.028, 1.55, 10),
+    frameMat,
+  );
+  tripodPole.position.y = 0.78;
+  tripodPole.castShadow = true;
+  ringGroup.add(tripodPole);
+  for (let i = 0; i < 3; i += 1) {
+    const a = (i / 3) * Math.PI * 2;
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.014, 0.52, 8), frameMat);
+    leg.position.set(Math.sin(a) * 0.16, 0.2, Math.cos(a) * 0.16);
+    leg.rotation.z = -Math.sin(a) * 0.52;
+    leg.rotation.x = Math.cos(a) * 0.52;
+    ringGroup.add(leg);
+  }
+  const ringLight = new THREE.Mesh(
+    new THREE.TorusGeometry(0.24, 0.032, 12, 28),
+    new THREE.MeshStandardMaterial({
+      color: '#FFFBEB',
+      emissive: '#FED7AA',
+      emissiveIntensity: 0.85,
+      roughness: 0.2,
+    }),
+  );
+  ringLight.position.y = 1.72;
+  ringLight.rotation.y = -0.35;
+  ringGroup.add(ringLight);
+  group.add(ringGroup);
+
+  // Corner potted plant in Marketing room
+  const mktPlant = buildPottedPlant(0.84, 5);
+  mktPlant.position.set(9.1, 0, -2.85);
+  group.add(mktPlant);
+
+  // === PAPAN STUDIO KONTEN AI (WALL-MOUNTED DYNAMIC CANVAS) ===
+  const mktBoardCanvas = document.createElement('canvas');
+  mktBoardCanvas.width = 768;
+  mktBoardCanvas.height = 460;
+  const mktBoardTex = new THREE.CanvasTexture(mktBoardCanvas);
+  mktBoardTex.colorSpace = THREE.SRGBColorSpace;
+  mktBoardTex.anisotropy = Math.max(1, maxAnisotropy);
+
+  const mktBoardGroup = new THREE.Group();
+  mktBoardGroup.position.set(11.45, 1.98, -3.51);
+  const mktBoardBezel = new THREE.Mesh(
+    new THREE.BoxGeometry(3.85, 2.28, 0.08),
+    new THREE.MeshStandardMaterial({ color: '#3B2821', roughness: 0.35, metalness: 0.6 }),
+  );
+  mktBoardBezel.castShadow = true;
+  mktBoardGroup.add(mktBoardBezel);
+  const mktBoardScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.66, 2.1),
+    new THREE.MeshStandardMaterial({
+      map: mktBoardTex,
+      emissive: '#FFFFFF',
+      emissiveMap: mktBoardTex,
+      emissiveIntensity: 0.38,
+      roughness: 0.22,
+      metalness: 0.05,
+    }),
+  );
+  mktBoardScreen.position.z = 0.044;
+  mktBoardGroup.add(mktBoardScreen);
+  group.add(mktBoardGroup);
+
+  const mktBoardHitbox = createHitbox(3.85, 2.28, 0.4, [11.45, 1.98, -3.4], {
+    id: 'board-marketing',
+    kind: 'division',
+    divisionId: MARKETING_DIVISION.id,
+    label: 'Papan Studio Marketing AI',
+    subtitle: 'Klik untuk membuka Divisi Marketing (AI Sosmed)',
+    anchorWorld: new THREE.Vector3(11.45, 3.15, -3.4),
+  });
+  group.add(mktBoardHitbox);
+  clickables.push(mktBoardHitbox);
+
+  // === 2 WORKSTATIONS & AVATARS (NADIA & RENO) ===
+  for (const agent of MARKETING_DIVISION.agents) {
+    const built = buildWorkstationAndAgent(agent, MARKETING_DIVISION.id, maxAnisotropy, contactShadowTex);
+    group.add(built.group);
+    clickables.push(...built.clickables);
+    highlightMeshes.set(`agent-${agent.id}`, built.highlightTargets);
+    avatarRigs.push(built.rig);
+  }
+
+  highlightMeshes.set('division-marketing', [mktInlay]);
+
+  // === RUANG DIVISI CRM (WHATSAPP & 3 PENGAMAN) DI SEBELAH KANAN MARKETING ===
+  const crmBounds = CRM_DIVISION.bounds;
+  const crmFloor = new THREE.Mesh(
+    new THREE.BoxGeometry(crmBounds.width, 0.04, crmBounds.depth),
+    new THREE.MeshStandardMaterial({
+      color: '#DCEBE9',
+      roughness: 0.66,
+      metalness: 0.04,
+    }),
+  );
+  crmFloor.position.set(crmBounds.x, -0.01, crmBounds.z);
+  crmFloor.receiveShadow = true;
+  group.add(crmFloor);
+
+  // Calm jade-teal woven rug
+  const crmRug = new THREE.Mesh(
+    new THREE.BoxGeometry(5.1, 0.022, 2.95),
+    new THREE.MeshStandardMaterial({
+      color: '#C2DAD6',
+      roughness: 0.94,
+      metalness: 0,
+    }),
+  );
+  crmRug.position.set(crmBounds.x - 0.05, 0.015, 0.02);
+  crmRug.receiveShadow = true;
+  group.add(crmRug);
+
+  // Deep teal accent inlay along CRM front edge
+  const crmInlay = new THREE.Mesh(
+    new THREE.BoxGeometry(crmBounds.width, 0.03, 0.12),
+    new THREE.MeshStandardMaterial({ color: '#0F766E', roughness: 0.42, metalness: 0.28 }),
+  );
+  crmInlay.position.set(crmBounds.x, 0.01, crmBounds.depth / 2 - 0.06);
+  group.add(crmInlay);
+
+  // Translucent glass divider between Marketing & CRM
+  const crmGlassMat = new THREE.MeshPhysicalMaterial({
+    color: '#CCFBF1',
+    roughness: 0.12,
+    metalness: 0.06,
+    transparent: true,
+    opacity: 0.3,
+    depthWrite: false,
+  });
+  const crmPartGlass = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.55, 4.4), crmGlassMat);
+  crmPartGlass.position.set(14.55, 0.82, -1.25);
+  group.add(crmPartGlass);
+  for (const pz of [-3.45, 0.95]) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.64, 0.08), frameMat);
+    post.position.set(14.55, 0.82, pz);
+    group.add(post);
+  }
+  const crmRail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 4.48), frameMat);
+  crmRail.position.set(14.55, 1.64, -1.25);
+  group.add(crmRail);
+
+  // CRM Division floor click hitbox
+  const crmHitbox = createHitbox(
+    crmBounds.width - 0.25,
+    0.26,
+    crmBounds.depth - 0.25,
+    [crmBounds.x, 0.12, crmBounds.z],
+    {
+      id: 'division-crm',
+      kind: 'division',
+      divisionId: CRM_DIVISION.id,
+      label: CRM_DIVISION.name,
+      subtitle: 'Tari & Budi · 3 Pengaman WA aktif',
+      anchorWorld: new THREE.Vector3(crmBounds.x, 2.2, crmBounds.z),
+    },
+  );
+  group.add(crmHitbox);
+  clickables.push(crmHitbox);
+
+  // Standing division sign for CRM
+  const crmSignGroup = new THREE.Group();
+  crmSignGroup.position.set(19.35, 0, 2.95);
+  const crmSignBase = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 0.24), frameMat);
+  crmSignBase.position.y = 0.03;
+  crmSignGroup.add(crmSignBase);
+  const crmSignBoard = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.5, 0.04), frameMat);
+  crmSignBoard.position.y = 0.3;
+  crmSignBoard.castShadow = true;
+  crmSignGroup.add(crmSignBoard);
+  const crmSignTex = createStandingSignTexture('Divisi CRM', 'Tari · Budi', maxAnisotropy, '#0F766E');
+  const crmSignFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.4, 0.46),
+    new THREE.MeshStandardMaterial({ map: crmSignTex, roughness: 0.55, metalness: 0.02 }),
+  );
+  crmSignFace.position.set(0, 0.3, 0.022);
+  crmSignGroup.add(crmSignFace);
+  group.add(crmSignGroup);
+
+  // Corner potted plant in CRM room
+  const crmPlant = buildPottedPlant(0.86, 6);
+  crmPlant.position.set(20.05, 0, -2.85);
+  group.add(crmPlant);
+
+  // Small catalog & stock cabinet along back-left near divider
+  const crmCab = new THREE.Group();
+  crmCab.position.set(15.25, 0, -3.12);
+  const crmCabBody = new THREE.Mesh(
+    new THREE.BoxGeometry(0.9, 0.78, 0.5),
+    new THREE.MeshStandardMaterial({ color: '#CBE0DC', roughness: 0.62, metalness: 0.06 }),
+  );
+  crmCabBody.position.y = 0.39;
+  crmCabBody.castShadow = true;
+  crmCabBody.receiveShadow = true;
+  crmCab.add(crmCabBody);
+  const crmCabTop = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.05, 0.54), frameMat);
+  crmCabTop.position.y = 0.8;
+  crmCab.add(crmCabTop);
+  // Subtle physical green shield lamp symbolizing 3 Pengaman WA active
+  const shieldLampMat = new THREE.MeshStandardMaterial({
+    color: '#10B981',
+    emissive: '#0F766E',
+    emissiveIntensity: 0.45,
+    roughness: 0.2,
+    metalness: 0.15,
+  });
+  const shieldLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.08, 0.12, 16), shieldLampMat);
+  shieldLamp.position.set(0, 0.885, 0);
+  crmCab.add(shieldLamp);
+  group.add(crmCab);
+
+  // === PAPAN KONTROL DIVISI CRM & 3 PENGAMAN WA (WALL-MOUNTED DYNAMIC CANVAS) ===
+  const crmBoardCanvas = document.createElement('canvas');
+  crmBoardCanvas.width = 768;
+  crmBoardCanvas.height = 460;
+  const crmBoardTex = new THREE.CanvasTexture(crmBoardCanvas);
+  crmBoardTex.colorSpace = THREE.SRGBColorSpace;
+  crmBoardTex.anisotropy = Math.max(1, maxAnisotropy);
+
+  const crmBoardGroup = new THREE.Group();
+  crmBoardGroup.position.set(17.65, 1.98, -3.51);
+  const crmBoardBezel = new THREE.Mesh(
+    new THREE.BoxGeometry(3.85, 2.28, 0.08),
+    new THREE.MeshStandardMaterial({ color: '#1F3633', roughness: 0.35, metalness: 0.6 }),
+  );
+  crmBoardBezel.castShadow = true;
+  crmBoardGroup.add(crmBoardBezel);
+  const crmBoardScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.66, 2.1),
+    new THREE.MeshStandardMaterial({
+      map: crmBoardTex,
+      emissive: '#FFFFFF',
+      emissiveMap: crmBoardTex,
+      emissiveIntensity: 0.38,
+      roughness: 0.22,
+      metalness: 0.05,
+    }),
+  );
+  crmBoardScreen.position.z = 0.044;
+  crmBoardGroup.add(crmBoardScreen);
+  group.add(crmBoardGroup);
+
+  const crmBoardHitbox = createHitbox(3.85, 2.28, 0.4, [17.65, 1.98, -3.4], {
+    id: 'board-crm',
+    kind: 'division',
+    divisionId: CRM_DIVISION.id,
+    label: 'Papan CRM & 3 Pengaman WA',
+    subtitle: 'Klik untuk membuka Divisi CRM (Tari & Budi)',
+    anchorWorld: new THREE.Vector3(17.65, 3.15, -3.4),
+  });
+  group.add(crmBoardHitbox);
+  clickables.push(crmBoardHitbox);
+
+  // === 2 WORKSTATIONS & AVATARS (TARI & BUDI) ===
+  for (const agent of CRM_DIVISION.agents) {
+    const built = buildWorkstationAndAgent(agent, CRM_DIVISION.id, maxAnisotropy, contactShadowTex);
+    group.add(built.group);
+    clickables.push(...built.clickables);
+    highlightMeshes.set(`agent-${agent.id}`, built.highlightTargets);
+    avatarRigs.push(built.rig);
+  }
+
+  highlightMeshes.set('division-crm', [crmInlay]);
+
   const updateBoards = (
     summaries: DailySummary[],
     selectedSummary: DailySummary,
     finance: FinanceSummary,
+    marketing: MarketingBoardStats,
+    crm: CrmBoardStats,
     source: DataSourceMode,
   ) => {
     drawWhiteboardCanvas(whiteboardCanvas, selectedSummary, source);
@@ -1254,6 +1691,17 @@ export function buildOfficeScene(maxAnisotropy: number): OfficeSceneHandle {
 
     drawFinanceBoardCanvas(finBoardCanvas, finance, source);
     finBoardTex.needsUpdate = true;
+
+    drawMarketingBoardCanvas(mktBoardCanvas, marketing);
+    mktBoardTex.needsUpdate = true;
+
+    drawCrmBoardCanvas(crmBoardCanvas, crm);
+    crmBoardTex.needsUpdate = true;
+
+    const allGuardsSafe = crm.safeguardsActiveCount === 3;
+    shieldLampMat.color.set(allGuardsSafe ? '#10B981' : '#F59E0B');
+    shieldLampMat.emissive.set(allGuardsSafe ? '#059669' : '#D97706');
+    shieldLampMat.emissiveIntensity = allGuardsSafe ? 0.45 : 0.9;
 
     const alarm = finance.isAlarmActive;
     beaconMat.color.set(alarm ? '#EF4444' : '#10B981');
@@ -1284,6 +1732,8 @@ export function buildOfficeScene(maxAnisotropy: number): OfficeSceneHandle {
     whiteboardTex.dispose();
     monitorTex.dispose();
     finBoardTex.dispose();
+    mktBoardTex.dispose();
+    crmBoardTex.dispose();
   };
 
   return {

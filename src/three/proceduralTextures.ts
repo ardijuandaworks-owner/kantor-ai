@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import type { CrmBoardStats } from '../types/crm';
+import type { MarketingBoardStats } from '../types/marketing';
 import type { DailySummary, DataSourceMode, FinanceSummary } from '../types/office';
 import { formatDateShort, formatRupiah, formatRupiahCompact } from '../utils/format';
 
@@ -217,7 +219,16 @@ export function createNameplateTexture(
 }
 
 export function createAgentMonitorTexture(
-  theme: 'revenue' | 'pending' | 'telegram' | 'cashflow' | 'expense_alarm',
+  theme:
+    | 'revenue'
+    | 'pending'
+    | 'telegram'
+    | 'cashflow'
+    | 'expense_alarm'
+    | 'copywriting'
+    | 'studio_media'
+    | 'crm_cs'
+    | 'crm_stock',
   maxAnisotropy: number,
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -303,6 +314,104 @@ export function createAgentMonitorTexture(
     ctx.fillRect(24, 134, 272, 40);
     ctx.fillStyle = '#FDA4AF';
     ctx.fillRect(36, 149, 138, 9);
+  } else if (theme === 'copywriting') {
+    ctx.fillStyle = '#291A13';
+    ctx.fillRect(0, 0, 320, 200);
+    ctx.fillStyle = '#432619';
+    ctx.fillRect(0, 0, 320, 30);
+    ctx.fillStyle = '#FED7AA';
+    ctx.fillText('IDE & COPY · NADIA', 14, 20);
+    // 2 short paragraphs preview blocks + 15 ideas indicator
+    ctx.fillStyle = '#3B2318';
+    ctx.fillRect(18, 46, 284, 54);
+    ctx.fillStyle = '#FB923C';
+    ctx.fillRect(28, 56, 150, 8);
+    ctx.fillStyle = '#FDE6CC';
+    ctx.fillRect(28, 72, 240, 6);
+    ctx.fillRect(28, 84, 210, 6);
+    ctx.fillStyle = '#3B2318';
+    ctx.fillRect(18, 112, 284, 46);
+    ctx.fillStyle = '#FDE6CC';
+    ctx.fillRect(28, 124, 232, 6);
+    ctx.fillRect(28, 138, 186, 6);
+    ctx.fillStyle = '#FDBA74';
+    ctx.font = '600 12px "IBM Plex Mono", monospace';
+    ctx.fillText('15 IDE · MAKS 2 PARAGRAF', 18, 182);
+  } else if (theme === 'studio_media') {
+    ctx.fillStyle = '#211815';
+    ctx.fillRect(0, 0, 320, 200);
+    ctx.fillStyle = '#3B251D';
+    ctx.fillRect(0, 0, 320, 30);
+    ctx.fillStyle = '#FFEDD5';
+    ctx.fillText('STUDIO FOTO/VIDEO · RENO', 14, 20);
+    // 5 photo slots + 2x10s timeline bar
+    for (let i = 0; i < 5; i += 1) {
+      ctx.fillStyle = i < 3 ? '#C2410C' : '#EA580C';
+      ctx.fillRect(18 + i * 57, 46, 49, 64);
+      ctx.fillStyle = '#FFF7ED';
+      ctx.font = '700 12px "IBM Plex Mono", monospace';
+      ctx.fillText(`0${i + 1}`, 35 + i * 57, 83);
+    }
+    ctx.fillStyle = '#2D211D';
+    ctx.fillRect(18, 126, 284, 30);
+    ctx.fillStyle = '#F97316';
+    ctx.fillRect(22, 130, 134, 22);
+    ctx.fillStyle = '#FB923C';
+    ctx.fillRect(162, 130, 136, 22);
+    ctx.fillStyle = '#1C1917';
+    ctx.font = '700 11px "IBM Plex Mono", monospace';
+    ctx.fillText('KLIP 1 · 10d', 44, 145);
+    ctx.fillText('KLIP 2 · 10d', 186, 145);
+    ctx.fillStyle = '#FDBA74';
+    ctx.font = '600 12px "IBM Plex Mono", monospace';
+    ctx.fillText('ACC TELEGRAM -> IG CHROME', 18, 182);
+  } else if (theme === 'crm_cs') {
+    ctx.fillStyle = '#112524';
+    ctx.fillRect(0, 0, 320, 200);
+    ctx.fillStyle = '#183B38';
+    ctx.fillRect(0, 0, 320, 30);
+    ctx.fillStyle = '#99F6E4';
+    ctx.fillText('CS WA 24 JAM · TARI', 14, 20);
+    // Inbound chat bubble
+    ctx.fillStyle = '#1D3E3B';
+    ctx.fillRect(18, 46, 204, 44);
+    ctx.fillStyle = '#CCFBF1';
+    ctx.fillRect(30, 58, 130, 7);
+    ctx.fillRect(30, 72, 165, 6);
+    // Auto reply bubble (1-2 sentences)
+    ctx.fillStyle = '#0F766E';
+    ctx.fillRect(92, 102, 210, 48);
+    ctx.fillStyle = '#ECFDF5';
+    ctx.fillRect(104, 114, 150, 7);
+    ctx.fillRect(104, 128, 178, 6);
+    ctx.fillStyle = '#5EEAD4';
+    ctx.font = '600 12px "IBM Plex Mono", monospace';
+    ctx.fillText('JEDA 3-6d · 0% BLAST', 18, 182);
+  } else if (theme === 'crm_stock') {
+    ctx.fillStyle = '#13202D';
+    ctx.fillRect(0, 0, 320, 200);
+    ctx.fillStyle = '#1D344A';
+    ctx.fillRect(0, 0, 320, 30);
+    ctx.fillStyle = '#BAE6FD';
+    ctx.fillText('HARGA & STOK · BUDI', 14, 20);
+    const rows = [
+      { y: 48, w: 150, badge: '#10B981' },
+      { y: 84, w: 132, badge: '#14B8A6' },
+      { y: 120, w: 162, badge: '#38BDF8' },
+    ];
+    for (const r of rows) {
+      ctx.fillStyle = '#1A2D3E';
+      ctx.fillRect(18, r.y, 284, 28);
+      ctx.fillStyle = r.badge;
+      ctx.fillRect(26, r.y + 7, 14, 14);
+      ctx.fillStyle = '#E0F2FE';
+      ctx.fillRect(48, r.y + 10, r.w, 8);
+      ctx.fillStyle = '#7DD3FC';
+      ctx.fillRect(236, r.y + 10, 52, 8);
+    }
+    ctx.fillStyle = '#93C5FD';
+    ctx.font = '600 12px "IBM Plex Mono", monospace';
+    ctx.fillText('SUMBER RESMI TARIF & STOK', 18, 182);
   } else {
     ctx.fillText('LAPORAN TELEGRAM · SINTA', 14, 20);
     // Chat bubbles
@@ -720,3 +829,199 @@ export function drawFinanceBoardCanvas(
   ctx.fillStyle = '#CBDDE3';
   ctx.fillText('Ardi & Mila · Batas 35%', w - 28, h - 22);
 }
+
+export function drawMarketingBoardCanvas(
+  canvas: HTMLCanvasElement,
+  stats: MarketingBoardStats,
+): void {
+  const ctx = canvas.getContext('2d')!;
+  const w = canvas.width;
+  const h = canvas.height;
+
+  ctx.fillStyle = '#241814';
+  ctx.fillRect(0, 0, w, h);
+
+  // Header
+  ctx.fillStyle = '#C2410C';
+  ctx.fillRect(0, 0, w, 66);
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '700 25px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('DIVISI MARKETING · AI SOSMED', 28, 42);
+
+  ctx.font = '600 19px "IBM Plex Mono", monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText(`TARGET ${stats.dailyTarget}/HARI`, w - 28, 41);
+
+  // Active product subtitle
+  ctx.fillStyle = '#FED7AA';
+  ctx.font = '600 22px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`${stats.brandName} — ${stats.productName}`, 28, 108);
+
+  const cards = [
+    {
+      label: 'ASET FOTO SERAGAM',
+      value: `${stats.photosReady} / 5`,
+      sub: 'Studio + Unggah Manual',
+      color: '#FDBA74',
+      x: 28,
+      y: 132,
+    },
+    {
+      label: 'VIDEO 20 DETIK',
+      value: stats.mergedReady ? 'SIAP 20d' : `${stats.clipsReady} / 2 Klip`,
+      sub: '2 potongan x 10 detik',
+      color: stats.mergedReady ? '#86EFAC' : '#FCD34D',
+      x: w / 2 + 12,
+      y: 132,
+    },
+    {
+      label: 'SIAP TAYANG (ACC)',
+      value: `${stats.approvedToday}`,
+      sub: 'Disetujui dari Telegram HP',
+      color: '#86EFAC',
+      x: 28,
+      y: 268,
+    },
+    {
+      label: 'MENUNGGU ACC',
+      value: `${stats.pendingAcc}`,
+      sub: 'Upload IG via Chrome laptop',
+      color: '#FED7AA',
+      x: w / 2 + 12,
+      y: 268,
+    },
+  ];
+
+  const cardW = w / 2 - 40;
+  const cardH = 118;
+  for (const c of cards) {
+    ctx.fillStyle = 'rgba(255, 237, 213, 0.06)';
+    ctx.fillRect(c.x, c.y, cardW, cardH);
+    ctx.strokeStyle = 'rgba(253, 186, 116, 0.25)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(c.x, c.y, cardW, cardH);
+
+    ctx.fillStyle = '#E7CBC0';
+    ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(c.label, c.x + 18, c.y + 30);
+
+    ctx.fillStyle = c.color;
+    ctx.font = '700 30px "IBM Plex Mono", monospace';
+    ctx.fillText(c.value, c.x + 18, c.y + 74);
+
+    ctx.fillStyle = '#D6C2BA';
+    ctx.font = '500 15px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(c.sub, c.x + 18, c.y + 102);
+  }
+
+  // Footer
+  ctx.fillStyle = '#FDBA74';
+  ctx.font = '600 17px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Gratis Chrome IG · Tanpa Meta API', 28, h - 24);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#E7CBC0';
+  ctx.fillText('Nadia & Reno', w - 28, h - 24);
+}
+
+export function drawCrmBoardCanvas(
+  canvas: HTMLCanvasElement,
+  stats: CrmBoardStats,
+): void {
+  const ctx = canvas.getContext('2d')!;
+  const w = canvas.width;
+  const h = canvas.height;
+
+  ctx.fillStyle = '#102423';
+  ctx.fillRect(0, 0, w, h);
+
+  // Header
+  ctx.fillStyle = '#0F766E';
+  ctx.fillRect(0, 0, w, 66);
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '700 25px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('DIVISI CRM · 3 PENGAMAN WA', 28, 42);
+
+  ctx.font = '600 19px "IBM Plex Mono", monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText(`${stats.safeguardsActiveCount}/3 AKTIF`, w - 28, 41);
+
+  ctx.fillStyle = '#99F6E4';
+  ctx.font = '600 21px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('0% Blast · Kunci Keluarga/Grup · Jeda 3–6 dtk', 28, 108);
+
+  const cards = [
+    {
+      label: 'CHAT MASUK',
+      value: `${stats.totalInbound}`,
+      sub: `${stats.repliedCount} terjawab otomatis`,
+      color: '#5EEAD4',
+      x: 28,
+      y: 132,
+    },
+    {
+      label: 'DITAHAN PENGAMAN',
+      value: `${stats.blockedCount}`,
+      sub: `${stats.lockedEntriesActive} kontak/grup dikunci`,
+      color: '#FCD34D',
+      x: w / 2 + 12,
+      y: 132,
+    },
+    {
+      label: 'JEDA KETIK ALAMI',
+      value: stats.delayRangeLabel,
+      sub: 'Maks. 1–2 kalimat/balasan',
+      color: '#86EFAC',
+      x: 28,
+      y: 268,
+    },
+    {
+      label: 'DATA HARGA & STOK',
+      value: `${stats.productsTracked} Produk`,
+      sub: stats.lowStockCount > 0 ? `${stats.lowStockCount} stok menipis` : 'Semua stok aman (Budi)',
+      color: stats.lowStockCount > 0 ? '#FCA5A5' : '#7DD3FC',
+      x: w / 2 + 12,
+      y: 268,
+    },
+  ];
+
+  const cardW = w / 2 - 40;
+  const cardH = 118;
+  for (const c of cards) {
+    ctx.fillStyle = 'rgba(204, 251, 241, 0.06)';
+    ctx.fillRect(c.x, c.y, cardW, cardH);
+    ctx.strokeStyle = 'rgba(94, 234, 212, 0.25)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(c.x, c.y, cardW, cardH);
+
+    ctx.fillStyle = '#B7DDD8';
+    ctx.font = '600 15px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(c.label, c.x + 18, c.y + 30);
+
+    ctx.fillStyle = c.color;
+    ctx.font = '700 28px "IBM Plex Mono", monospace';
+    ctx.fillText(c.value, c.x + 18, c.y + 74);
+
+    ctx.fillStyle = '#A8CFC9';
+    ctx.font = '500 15px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(c.sub, c.x + 18, c.y + 102);
+  }
+
+  ctx.fillStyle = '#5EEAD4';
+  ctx.font = '600 17px "Plus Jakarta Sans", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Siap QR Chrome Laptop · Tanpa Meta API', 28, h - 24);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#CBE7E2';
+  ctx.fillText('Tari & Budi', w - 28, h - 24);
+}
+
+

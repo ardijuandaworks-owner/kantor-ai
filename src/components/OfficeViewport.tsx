@@ -4,6 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { DEFAULT_CAMERA } from '../config/divisions';
 import { buildOfficeScene, type InteractiveTargetInfo } from '../three/buildOfficeScene';
+import type { CrmBoardStats } from '../types/crm';
+import type { MarketingBoardStats } from '../types/marketing';
 import type {
   CameraPreset,
   DailySummary,
@@ -23,6 +25,8 @@ interface OfficeViewportProps {
   summaries: DailySummary[];
   selectedSummary: DailySummary;
   financeSummary: FinanceSummary;
+  marketingStats: MarketingBoardStats;
+  crmStats: CrmBoardStats;
   source: DataSourceMode;
   selectedAgentId: string | null;
   timeOfDay: TimeOfDayPreset;
@@ -62,6 +66,8 @@ export const OfficeViewport = forwardRef<OfficeViewportHandle, OfficeViewportPro
       summaries,
       selectedSummary,
       financeSummary,
+      marketingStats,
+      crmStats,
       source,
       selectedAgentId,
       timeOfDay,
@@ -84,6 +90,8 @@ export const OfficeViewport = forwardRef<OfficeViewportHandle, OfficeViewportPro
         all: DailySummary[],
         selected: DailySummary,
         finance: FinanceSummary,
+        marketing: MarketingBoardStats,
+        crm: CrmBoardStats,
         mode: DataSourceMode,
       ) => void) | null
     >(null);
@@ -104,10 +112,17 @@ export const OfficeViewport = forwardRef<OfficeViewportHandle, OfficeViewportPro
       zoomBy: (factor) => cameraActionRef.current?.zoomBy(factor),
     }));
 
-    // Update dynamic whiteboard, analytics monitor & Finance board whenever data or date changes
+    // Update dynamic whiteboards, analytics monitor, Finance, Marketing & CRM boards
     useEffect(() => {
-      boardUpdateRef.current?.(summaries, selectedSummary, financeSummary, source);
-    }, [summaries, selectedSummary, financeSummary, source]);
+      boardUpdateRef.current?.(
+        summaries,
+        selectedSummary,
+        financeSummary,
+        marketingStats,
+        crmStats,
+        source,
+      );
+    }, [summaries, selectedSummary, financeSummary, marketingStats, crmStats, source]);
 
     // Update 3D studio lighting preset whenever Pagi/Siang/Sore/Malam changes
     useEffect(() => {
@@ -179,7 +194,7 @@ export const OfficeViewport = forwardRef<OfficeViewportHandle, OfficeViewportPro
       controls.dampingFactor = 0.07;
       controls.enablePan = true;
       controls.minDistance = 5.5;
-      controls.maxDistance = 30;
+      controls.maxDistance = 48;
       controls.minPolarAngle = 0.25;
       controls.maxPolarAngle = Math.PI / 2 - 0.12;
       controls.update();
@@ -190,15 +205,15 @@ export const OfficeViewport = forwardRef<OfficeViewportHandle, OfficeViewportPro
       scene.add(hemiLight);
 
       const keyLight = new THREE.DirectionalLight('#FFF1DC', 1.65);
-      keyLight.position.set(11, 17, 10);
+      keyLight.position.set(16, 20, 14);
       keyLight.castShadow = !isSoftwareGl;
       keyLight.shadow.mapSize.set(2048, 2048);
       keyLight.shadow.camera.near = 2;
-      keyLight.shadow.camera.far = 42;
-      keyLight.shadow.camera.left = -11;
-      keyLight.shadow.camera.right = 11;
-      keyLight.shadow.camera.top = 9;
-      keyLight.shadow.camera.bottom = -9;
+      keyLight.shadow.camera.far = 62;
+      keyLight.shadow.camera.left = -18;
+      keyLight.shadow.camera.right = 24;
+      keyLight.shadow.camera.top = 14;
+      keyLight.shadow.camera.bottom = -14;
       keyLight.shadow.bias = -0.0005;
       keyLight.shadow.normalBias = 0.025;
       scene.add(keyLight);
@@ -309,7 +324,14 @@ export const OfficeViewport = forwardRef<OfficeViewportHandle, OfficeViewportPro
       scene.add(office.group);
 
       // Initial canvas textures
-      office.updateBoards(summaries, selectedSummary, financeSummary, source);
+      office.updateBoards(
+        summaries,
+        selectedSummary,
+        financeSummary,
+        marketingStats,
+        crmStats,
+        source,
+      );
       boardUpdateRef.current = office.updateBoards;
 
       if (!isSoftwareGl) {
@@ -376,6 +398,12 @@ export const OfficeViewport = forwardRef<OfficeViewportHandle, OfficeViewportPro
             } else if (key === 'division-finance') {
               mat.color.set(isActive ? '#06B6D4' : '#0E7490');
               mat.emissive.set(isActive ? '#0E7490' : '#000000');
+            } else if (key === 'division-marketing') {
+              mat.color.set(isActive ? '#F97316' : '#C2410C');
+              mat.emissive.set(isActive ? '#C2410C' : '#000000');
+            } else if (key === 'division-crm') {
+              mat.color.set(isActive ? '#14B8A6' : '#0F766E');
+              mat.emissive.set(isActive ? '#0F766E' : '#000000');
             }
           }
         });

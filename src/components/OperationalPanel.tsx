@@ -16,8 +16,9 @@ import { buildTelegramReportMessage } from '../utils/metrics';
 import { NumberCheckPage } from './NumberCheckPage';
 import { TelegramPreviewModal } from './TelegramPreviewModal';
 import { TokenEstimatorPanel } from './TokenEstimatorPanel';
+import { VpsCheckPanel } from './VpsCheckPanel';
 
-type PanelTab = 'ringkasan' | 'tim' | 'integrasi' | 'tes-baca' | 'training' | 'persiapan';
+type PanelTab = 'ringkasan' | 'tim' | 'integrasi' | 'tes-baca' | 'training' | 'vps' | 'persiapan';
 
 interface OperationalPanelProps {
   dataset: SheetDatasetResponse;
@@ -119,6 +120,7 @@ export function OperationalPanel({
     { id: 'integrasi', label: 'Spreadsheet & Telegram' },
     { id: 'tes-baca', label: 'Tes Baca Angka' },
     { id: 'training', label: 'Training & Estimator Token' },
+    { id: 'vps', label: 'Cek VPS 24 Jam' },
     { id: 'persiapan', label: 'Hal yang Perlu Disiapkan' },
   ];
 
@@ -702,6 +704,10 @@ export function OperationalPanel({
 
           {activeTab === 'training' && (
             <TokenEstimatorPanel embedded transparentMode={transparentMode} />
+          )}
+
+          {activeTab === 'vps' && (
+            <VpsCheckPanel embedded transparentMode={transparentMode} />
           )}
 
           {activeTab === 'persiapan' && (

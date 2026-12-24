@@ -1,19 +1,27 @@
-import { Calculator, ChevronDown, ChevronUp, RotateCcw, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
+import { Calculator, ChevronDown, ChevronUp, RotateCcw, Server, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CrmPanel } from './components/CrmPanel';
 import { FinancePanel } from './components/FinancePanel';
+import { MarketingPanel } from './components/MarketingPanel';
 import { NumberCheckPage } from './components/NumberCheckPage';
 import { OfficeViewport, type OfficeViewportHandle } from './components/OfficeViewport';
 import { OperationalPanel } from './components/OperationalPanel';
 import { TokenEstimatorPanel } from './components/TokenEstimatorPanel';
+import { VpsCheckPanel } from './components/VpsCheckPanel';
 import {
   ACTIVE_DIVISION,
   ACTIVE_DIVISIONS,
+  CRM_DIVISION,
   FINANCE_DIVISION,
+  MARKETING_DIVISION,
   OFFICE_BRAND,
   TOTAL_AI_AGENTS,
 } from './config/divisions';
+import { INITIAL_CRM_BOARD_STATS } from './data/crmSeed';
 import { buildFallbackDataset } from './data/fallbackData';
 import type { InteractiveTargetInfo } from './three/buildOfficeScene';
+import type { CrmBoardStats } from './types/crm';
+import type { MarketingBoardStats } from './types/marketing';
 import type { SheetDatasetResponse, TelegramTestResponse, TimeOfDayPreset } from './types/office';
 import { getTimeOfDayPresetForWib } from './utils/format';
 import {
@@ -24,7 +32,15 @@ import {
   getAvailableDates,
 } from './utils/metrics';
 
-type ActivePanel = 'none' | 'operasional' | 'finance' | 'tes-baca' | 'training';
+type ActivePanel =
+  | 'none'
+  | 'operasional'
+  | 'finance'
+  | 'marketing'
+  | 'crm'
+  | 'tes-baca'
+  | 'training'
+  | 'vps';
 
 const TIME_PRESETS: Array<{ id: TimeOfDayPreset; label: string; rangeLabel: string }> = [
   { id: 'pagi', label: 'Pagi', rangeLabel: '05.00–10.59 WIB' },
@@ -52,6 +68,17 @@ export default function App() {
   const [telegramPreviewOpen, setTelegramPreviewOpen] = useState(false);
   const [telegramSending, setTelegramSending] = useState(false);
   const [telegramResult, setTelegramResult] = useState<TelegramTestResponse | null>(null);
+  const [marketingStats, setMarketingStats] = useState<MarketingBoardStats>({
+    brandName: 'Dapur Sambal Nusantara',
+    productName: 'Sambal Cumi Asin',
+    photosReady: 5,
+    clipsReady: 0,
+    mergedReady: false,
+    dailyTarget: 2,
+    approvedToday: 0,
+    pendingAcc: 0,
+  });
+  const [crmStats, setCrmStats] = useState<CrmBoardStats>(INITIAL_CRM_BOARD_STATS);
 
   const availableDates = useMemo(() => getAvailableDates(dataset), [dataset]);
   const allSummaries = useMemo(() => computeAllDailySummaries(dataset), [dataset]);
@@ -164,9 +191,43 @@ export default function App() {
     }
   }, []);
 
+  const openMarketing = useCallback((agentId?: string) => {
+    setDivisionMenuOpen(false);
+    setActivePanel('marketing');
+    if (agentId) {
+      setSelectedAgentId(agentId);
+      const agent = MARKETING_DIVISION.agents.find((a) => a.id === agentId);
+      if (agent) {
+        viewportRef.current?.focusCamera(agent.focusCamera);
+      }
+    } else {
+      setSelectedAgentId(null);
+      viewportRef.current?.focusCamera(MARKETING_DIVISION.cameraFocus);
+    }
+  }, []);
+
+  const openCrm = useCallback((agentId?: string) => {
+    setDivisionMenuOpen(false);
+    setActivePanel('crm');
+    if (agentId) {
+      setSelectedAgentId(agentId);
+      const agent = CRM_DIVISION.agents.find((a) => a.id === agentId);
+      if (agent) {
+        viewportRef.current?.focusCamera(agent.focusCamera);
+      }
+    } else {
+      setSelectedAgentId(null);
+      viewportRef.current?.focusCamera(CRM_DIVISION.cameraFocus);
+    }
+  }, []);
+
   const handleSelectTarget = useCallback(
     (target: InteractiveTargetInfo) => {
-      if (target.divisionId === FINANCE_DIVISION.id) {
+      if (target.divisionId === CRM_DIVISION.id) {
+        openCrm(target.kind === 'agent' ? target.agentId : undefined);
+      } else if (target.divisionId === MARKETING_DIVISION.id) {
+        openMarketing(target.kind === 'agent' ? target.agentId : undefined);
+      } else if (target.divisionId === FINANCE_DIVISION.id) {
         openFinance(target.kind === 'agent' ? target.agentId : undefined);
       } else if (target.kind === 'agent' && target.agentId) {
         openOperasional(target.agentId);
@@ -174,7 +235,7 @@ export default function App() {
         openOperasional();
       }
     },
-    [openFinance, openOperasional],
+    [openCrm, openFinance, openMarketing, openOperasional],
   );
 
   const handleClosePanel = useCallback(() => {
@@ -335,6 +396,40 @@ export default function App() {
                 </span>
               </button>
 
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => openMarketing()}
+                className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs transition-colors hover:bg-[#F1F5F9] ${
+                  activePanel === 'marketing' ? 'bg-[#FFF7ED] text-[#9A3412]' : 'text-[#334155]'
+                }`}
+              >
+                <div>
+                  <div className="font-semibold text-[#0F172A]">Divisi Marketing</div>
+                  <div className="text-[11px] text-[#64748B]">Nadia · Reno · AI Sosmed</div>
+                </div>
+                <span className="font-mono text-[11px] font-bold tabular-nums text-[#C2410C]">
+                  {marketingStats.photosReady}/5
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => openCrm()}
+                className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs transition-colors hover:bg-[#F1F5F9] ${
+                  activePanel === 'crm' ? 'bg-[#F0FDFA] text-[#0F766E]' : 'text-[#334155]'
+                }`}
+              >
+                <div>
+                  <div className="font-semibold text-[#0F172A]">Divisi CRM</div>
+                  <div className="text-[11px] text-[#64748B]">Tari · Budi · 3 Pengaman WA</div>
+                </div>
+                <span className="font-mono text-[11px] font-bold tabular-nums text-[#0F766E]">
+                  {crmStats.safeguardsActiveCount}/3
+                </span>
+              </button>
+
               <div className="my-1 border-t border-[#E2E8F0]" />
 
               <button
@@ -350,6 +445,21 @@ export default function App() {
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>Training & Estimator Token</span>
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setDivisionMenuOpen(false);
+                  setActivePanel('vps');
+                }}
+                className={`flex w-full items-center gap-2 px-3.5 py-2 text-left text-xs font-medium transition-colors hover:bg-[#F1F5F9] ${
+                  activePanel === 'vps' ? 'bg-[#ECFDF5] text-[#047857]' : 'text-[#475569]'
+                }`}
+              >
+                <Server className="h-3.5 w-3.5" />
+                <span>Cek VPS 24 Jam</span>
               </button>
 
               <button
@@ -378,6 +488,8 @@ export default function App() {
           summaries={allSummaries}
           selectedSummary={selectedSummary}
           financeSummary={financeSummary}
+          marketingStats={marketingStats}
+          crmStats={crmStats}
           source={dataset.source}
           selectedAgentId={selectedAgentId}
           timeOfDay={timeOfDay}
@@ -490,7 +602,11 @@ export default function App() {
           selectedAgentId={selectedAgentId}
           onSelectAgent={(id) => openOperasional(id)}
           onOpenDivisionAgent={(divisionId, agentId) => {
-            if (divisionId === FINANCE_DIVISION.id) {
+            if (divisionId === CRM_DIVISION.id) {
+              openCrm(agentId);
+            } else if (divisionId === MARKETING_DIVISION.id) {
+              openMarketing(agentId);
+            } else if (divisionId === FINANCE_DIVISION.id) {
               openFinance(agentId);
             } else {
               openOperasional(agentId);
@@ -517,7 +633,11 @@ export default function App() {
           selectedAgentId={selectedAgentId}
           onSelectAgent={(id) => openFinance(id)}
           onOpenDivisionAgent={(divisionId, agentId) => {
-            if (divisionId === FINANCE_DIVISION.id) {
+            if (divisionId === CRM_DIVISION.id) {
+              openCrm(agentId);
+            } else if (divisionId === MARKETING_DIVISION.id) {
+              openMarketing(agentId);
+            } else if (divisionId === FINANCE_DIVISION.id) {
               openFinance(agentId);
             } else {
               openOperasional(agentId);
@@ -527,6 +647,22 @@ export default function App() {
           onRefreshData={() => void fetchSheetData()}
           onOpenOperasional={() => openOperasional()}
           onClose={handleClosePanel}
+        />
+      )}
+
+      {activePanel === 'marketing' && (
+        <MarketingPanel
+          onClose={handleClosePanel}
+          onStatsChange={setMarketingStats}
+          onSelectAgent={(id) => openMarketing(id)}
+        />
+      )}
+
+      {activePanel === 'crm' && (
+        <CrmPanel
+          onClose={handleClosePanel}
+          onStatsChange={setCrmStats}
+          initialAgentId={selectedAgentId}
         />
       )}
 
@@ -541,6 +677,10 @@ export default function App() {
 
       {activePanel === 'training' && (
         <TokenEstimatorPanel onClose={handleClosePanel} />
+      )}
+
+      {activePanel === 'vps' && (
+        <VpsCheckPanel onClose={handleClosePanel} />
       )}
     </div>
   );

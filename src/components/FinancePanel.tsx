@@ -9,8 +9,9 @@ import {
 } from '../utils/format';
 
 import { TokenEstimatorPanel } from './TokenEstimatorPanel';
+import { VpsCheckPanel } from './VpsCheckPanel';
 
-type FinanceTab = 'ringkasan' | 'tim' | 'training';
+type FinanceTab = 'ringkasan' | 'tim' | 'training' | 'vps';
 
 interface FinancePanelProps {
   dataset: SheetDatasetResponse;
@@ -147,6 +148,17 @@ export function FinancePanel({
             }`}
           >
             Training & Estimator Token
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('vps')}
+            className={`shrink-0 whitespace-nowrap rounded-t-lg px-3.5 py-2.5 text-xs leading-normal font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#11223A] sm:text-[13px] ${
+              activeTab === 'vps'
+                ? 'bg-[#F8FAFC] text-[#111827] shadow-[0_-1px_0_rgba(255,255,255,0.9)]'
+                : 'text-[#475569] hover:text-[#11223A]'
+            }`}
+          >
+            Cek VPS 24 Jam
           </button>
         </div>
 
@@ -543,6 +555,10 @@ export function FinancePanel({
 
           {activeTab === 'training' && (
             <TokenEstimatorPanel embedded transparentMode={transparentMode} />
+          )}
+
+          {activeTab === 'vps' && (
+            <VpsCheckPanel embedded transparentMode={transparentMode} />
           )}
         </div>
       </section>

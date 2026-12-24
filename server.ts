@@ -13,6 +13,8 @@ import type {
   TabSyncStatus,
   TargetRecord,
 } from './src/types/office.ts';
+import { registerMarketingRoutes } from './server/marketingRoutes.ts';
+import { registerCrmRoutes } from './server/crmRoutes.ts';
 
 dotenv.config();
 
@@ -827,6 +829,101 @@ app.post('/api/telegram/test', async (req, res) => {
     clearTimeout(timeout);
   }
 });
+
+function validateHttpUrl(raw: string | undefined): string | null {
+  const cleaned = sanitizeEnvValue(raw);
+  if (!cleaned) return null;
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    return parsed.toString().replace(/\/+$/, '');
+  } catch {
+    return null;
+  }
+}
+
+app.get('/api/health', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    ok: true,
+    service: 'ayyagroup-kantor-3d',
+    checkedAt: new Date().toISOString(),
+  });
+});
+
+app.get('/api/vps-status', async (req, res) => {
+  const externalVpsUrl = validateHttpUrl(process.env.VPS_URL);
+  const envAppUrl = validateHttpUrl(process.env.APP_URL);
+  const reqProto = req.protocol === 'https' ? 'https' : 'http';
+  const reqHost = typeof req.headers.host === 'string' ? req.headers.host : `localhost:${PORT}`;
+  const fallbackOrigin = validateHttpUrl(`${reqProto}://${reqHost}`) ?? `http://localhost:${PORT}`;
+
+  const displayUrl = externalVpsUrl ?? envAppUrl ?? fallbackOrigin;
+  const source: 'vps_url' | 'app_url' | 'local_host' = externalVpsUrl
+    ? 'vps_url'
+    : envAppUrl
+      ? 'app_url'
+      : 'local_host';
+
+  // Probe VPS_URL directly when configured; otherwise probe this running server's /api/health
+  // so cloud preview auth redirects never trigger false DOWN alarms.
+  const probeUrl = externalVpsUrl ? externalVpsUrl : `http://127.0.0.1:${PORT}/api/health`;
+
+  const startedAt = Date.now();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+  res.setHeader('Cache-Control', 'no-store');
+
+  try {
+    const probeRes = await fetch(probeUrl, {
+      method: 'GET',
+      signal: controller.signal,
+      redirect: 'follow',
+      headers: {
+        Accept: 'application/json,text/html;q=0.9,*/*;q=0.8',
+      },
+    });
+    const latencyMs = Math.max(1, Date.now() - startedAt);
+    const isUp = probeRes.ok || (probeRes.status >= 200 && probeRes.status < 400);
+
+    res.json({
+      ok: isUp,
+      status: isUp ? 'up' : 'down',
+      url: displayUrl,
+      source,
+      httpStatus: probeRes.status,
+      latencyMs,
+      checkedAt: new Date().toISOString(),
+      message: isUp
+        ? externalVpsUrl
+          ? `Server VPS aktif dan merespons normal (HTTP ${probeRes.status}, ${latencyMs} ms).`
+          : `Server live aktif dan merespons normal (HTTP ${probeRes.status}, ${latencyMs} ms).`
+        : `Server mengembalikan status HTTP ${probeRes.status}. Periksa kembali layanan VPS.`,
+    });
+  } catch (err) {
+    const latencyMs = Math.max(1, Date.now() - startedAt);
+    const isAbort = err instanceof Error && err.name === 'AbortError';
+    res.json({
+      ok: false,
+      status: 'down',
+      url: displayUrl,
+      source,
+      latencyMs,
+      checkedAt: new Date().toISOString(),
+      message: isAbort
+        ? `Server tidak merespons melewati batas waktu (${Math.round(FETCH_TIMEOUT_MS / 1000)} detik).`
+        : 'Tidak dapat terhubung ke server tujuan. Pastikan layanan server sedang berjalan.',
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
+registerMarketingRoutes(app);
+registerCrmRoutes(app);
 
 async function startServer() {
   const isProd = process.env.NODE_ENV === 'production';

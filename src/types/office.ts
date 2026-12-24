@@ -125,6 +125,17 @@ export interface TelegramTestResponse {
   hint?: string;
 }
 
+export interface VpsStatusResponse {
+  ok: boolean;
+  status: 'up' | 'down';
+  url: string;
+  source: 'vps_url' | 'app_url' | 'local_host';
+  httpStatus?: number;
+  latencyMs: number;
+  checkedAt: string;
+  message: string;
+}
+
 export interface FinanceExpenseItem extends ExpenseRecord {
   shareOfExpensesPct: number;
   shareOfOmzetPct: number;
@@ -170,7 +181,16 @@ export interface AgentConfig {
   accentColor: string;
   skinTone: string;
   hairColor: string;
-  screenTheme: 'revenue' | 'pending' | 'telegram' | 'cashflow' | 'expense_alarm';
+  screenTheme:
+    | 'revenue'
+    | 'pending'
+    | 'telegram'
+    | 'cashflow'
+    | 'expense_alarm'
+    | 'copywriting'
+    | 'studio_media'
+    | 'crm_cs'
+    | 'crm_stock';
   focusCamera: CameraPreset;
   capabilities: string[];
 }
